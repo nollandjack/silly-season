@@ -323,7 +323,9 @@ function render() {
   state.sections.forEach(s => s.slots.forEach(x => {
     if (!x.name) return;
     const hit = new Set();
-    String(x.name).toLowerCase().split(/\s*(?:&|\+|,|\/|\band\b)\s*/).map(first).filter(Boolean).forEach(t => {
+    const ALIASES = { 'monster clit': 'claudia' }; // sign-up nicknames, name on the page stays as typed
+    const raw = String(x.name).trim().toLowerCase();
+    (ALIASES[raw] || raw).split(/\s*(?:&|\+|,|\/|\band\b)\s*/).map(first).filter(Boolean).forEach(t => {
       let idx = guestFirsts.flatMap((f, i) => f === t ? [i] : []);
       if (!idx.length && t.length >= 3) idx = guestFirsts.flatMap((f, i) => f && f.startsWith(t) ? [i] : []);
       idx.forEach(i => hit.add(i));
