@@ -315,12 +315,22 @@ function render() {
 
   // Guest list
   // Who has signed up for at least one spot, matched on first name.
+  // Shared dishes ("Scar & finn", "Gab + Gus", "Jack and Dan") tick everyone named,
+  // and a short name ticks the guest it starts (Scar -> Scarlett) unless a guest has that exact name.
   const first = (s) => String(s || '').trim().split(/\s+/)[0].toLowerCase();
-  const bringing = new Map();
+  const guestFirsts = state.guests.map(gst => first(gst.name));
+  const ticks = state.guests.map(() => 0);
   state.sections.forEach(s => s.slots.forEach(x => {
-    if (x.name) bringing.set(first(x.name), (bringing.get(first(x.name)) || 0) + 1);
+    if (!x.name) return;
+    const hit = new Set();
+    String(x.name).toLowerCase().split(/\s*(?:&|\+|,|\/|\band\b)\s*/).map(first).filter(Boolean).forEach(t => {
+      let idx = guestFirsts.flatMap((f, i) => f === t ? [i] : []);
+      if (!idx.length && t.length >= 3) idx = guestFirsts.flatMap((f, i) => f && f.startsWith(t) ? [i] : []);
+      idx.forEach(i => hit.add(i));
+    });
+    hit.forEach(i => ticks[i]++);
   }));
-  const count = state.guests.filter(gst => gst.name && bringing.has(first(gst.name))).length;
+  const count = ticks.filter(Boolean).length;
 
   if (myDish && !getDish(myDish)) { myDish = null; lsSet('sss-mine', null); }
 
@@ -332,7 +342,7 @@ function render() {
   g.append(el('p', 'note', 'One ✅ for each thing someone is bringing. Tap your name to add dietary needs.'));
   const gr = el('div', 'guests');
   state.guests.forEach((guest, i) => {
-    const n = guest.name ? (bringing.get(first(guest.name)) || 0) : 0;
+    const n = guest.name ? ticks[i] : 0;
     const b = el('button', 'guest' + (n ? ' in' : ''));
     b.type = 'button';
     b.append(el('div', 'who', guest.name || 'Guest ' + (i + 1)));
